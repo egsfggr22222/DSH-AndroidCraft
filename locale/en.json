@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AndroidCraft",
+    "description": "Android toolbox: one-click environment setup, manage projects and APKs, run the emulator, copy APKs to a folder or install them, browse and export files on the phone.",
+    "detail": "docs/DETAIL.md"
+  }
+}

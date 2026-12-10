@@ -1,0 +1,6 @@
+- insert:
+    - id: android-dev
+      name: '@local/dsh-android-dev'
+      config:
+        javaVersion: 17
+        androidApi: 34

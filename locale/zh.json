@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AndroidCraft",
+    "description": "Android 开发工具箱：一键预配置环境，管理项目与安装包，启动模拟器，把 APK 复制到文件夹或安装到模拟器，浏览和导出模拟器里的文件。",
+    "detail": "docs/DETAIL.md"
+  }
+}

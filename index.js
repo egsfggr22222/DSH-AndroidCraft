@@ -230,7 +230,7 @@ export function apply(ctx, config) {
     { key: 'buildtools', label: 'Build Tools',    file: () => { try { return fs.readdirSync(path.join(sdkDir, 'build-tools')).map((d) => path.join(sdkDir, 'build-tools', d, 'aapt2.exe')).find((p) => have(p)) || ''; } catch { return ''; } } },
     { key: 'platformtools', label: 'ADB 工具',   file: () => path.join(sdkDir, 'platform-tools', 'adb.exe') },
     { key: 'emulator',   label: '模拟器',        file: () => path.join(sdkDir, 'emulator', 'emulator.exe') },
-    { key: 'systemimg',  label: '系统镜像',      file: () => path.join(sdkDir, 'system-images', `android-${api}`, 'default', 'x86_64', 'system.img') },
+    { key: 'systemimg',  label: '系统镜像',      file: () => path.join(sdkDir, 'system-images', `android-${api}`, 'google_apis', 'x86_64', 'system.img') },
     { key: 'avdini',     label: 'AVD 配置',      file: () => path.join(avdHome, 'androidcraft.ini') },
     { key: 'avdcfg',     label: 'AVD 数据',      file: () => path.join(avdHome, 'androidcraft.avd', 'config.ini') },
   ];
@@ -356,7 +356,7 @@ export function apply(ctx, config) {
           (r1.stdout || 'y\n').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l + '\n').join(''));
         const batFile = path.join(root, 'run-sdkmanager.cmd');
         fs.writeFileSync(batFile,
-          `@echo off\r\ntype "${root}\\sdk-yes.txt" | "${sdkmanager}" --install platform-tools "platforms;android-${api}" "build-tools;34.0.0" emulator "system-images;android-${api};default;x86_64"\r\n`);
+          `@echo off\r\ntype "${root}\\sdk-yes.txt" | "${sdkmanager}" --install platform-tools "platforms;android-${api}" "build-tools;34.0.0" emulator "system-images;android-${api};google_apis;x86_64"\r\n`);
         await new Promise((resolve, reject) => {
           const p = spawn('cmd', ['/c', batFile], { env: env(), cwd: root, windowsHide: true });
           let out = '';
@@ -377,7 +377,7 @@ export function apply(ctx, config) {
         // 写进文件再执行最稳 (sdkmanager 安装也是这么做的)
         const avdBat = path.join(root, 'create-avd.cmd');
         fs.writeFileSync(avdBat,
-          `@echo off\r\necho no | "${avdmanager}" create avd -n androidcraft -k "system-images;android-${api};default;x86_64" -d pixel_6\r\n`);
+          `@echo off\r\necho no | "${avdmanager}" create avd -n androidcraft -k "system-images;android-${api};google_apis;x86_64" -d pixel_6\r\n`);
         const av = await new Promise((resolve, reject) => {
           const p = spawn('cmd', ['/c', avdBat],
             { env: { ...env(), ANDROID_AVD_HOME: avdHome }, cwd: root, windowsHide: true });
@@ -389,6 +389,19 @@ export function apply(ctx, config) {
         });
         fs.rmSync(avdBat, { force: true });
         log('AVD created: ' + av.trim().slice(0, 120));
+        // 关掉设备边框(机身皮肤): Pixel 皮肤会画一个打孔摄像头黑圈,
+        // 去掉边框后状态栏变成普通样式, 不再有偏移的黑圆点。
+        try {
+          const cfg = path.join(avdHome, 'androidcraft.avd', 'config.ini');
+          if (fs.existsSync(cfg)) {
+            let text = fs.readFileSync(cfg, 'utf8').replace(/\r/g, '\n');
+            text = /^showDeviceFrame\s*=.*$/m.test(text)
+              ? text.replace(/^showDeviceFrame\s*=.*$/m, 'showDeviceFrame = no')
+              : text + '\nshowDeviceFrame = no\n';
+            fs.writeFileSync(cfg, text);
+            log('disable device frame (hide camera cutout)');
+          }
+        } catch (e) { log('disable device frame failed: ' + e); }
         // 建完立刻核对 AVD 清单项, 建了个空壳也要报错
         const avdMissing = missingItems().filter((l) => /AVD/.test(l));
         if (avdMissing.length) throw new Error('AVD 创建后仍缺失: ' + avdMissing.join('、'));
